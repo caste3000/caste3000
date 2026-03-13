@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>APEX Training Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Georgia, 'Times New Roman', serif; background: #F7F6F3; }
+    ::-webkit-scrollbar { width: 4px; } 
+    ::-webkit-scrollbar-track { background: #F7F6F3; }
+    ::-webkit-scrollbar-thumb { background: #C9A84C; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useCallback } = React;
+
+const clients = [
+  { id: 1, name: "Carlos Mendoza", age: 28, goal: "Hipertrofia", weight: 78, targetWeight: 85, avatar: "CM", plan: "Premium" },
+  { id: 2, name: "Laura Sánchez", age: 34, goal: "Pérdida de peso", weight: 68, targetWeight: 60, avatar: "LS", plan: "Básico" },
+  { id: 3, name: "Miguel Torres", age: 22, goal: "Definición", weight: 82, targetWeight: 79, avatar: "MT", plan: "Premium" },
+];
+
+const workoutPlans = {
+  1: {
+    week: [
+      { day: "Lunes", name: "Pecho & Tríceps", exercises: [
+        { name: "Press Banca", sets: 4, reps: "8-10", weight: "80kg", rest: "90s", videoId: "rT7DgCr-3pg", muscle: "Pecho" },
+        { name: "Press Inclinado", sets: 3, reps: "10-12", weight: "65kg", rest: "75s", videoId: "8iPEnn-ltC8", muscle: "Pecho superior" },
+        { name: "Aperturas", sets: 3, reps: "12-15", weight: "20kg", rest: "60s", videoId: "eozdVDA78K0", muscle: "Pecho" },
+        { name: "Fondos", sets: 3, reps: "12", weight: "Peso corporal", rest: "60s", videoId: "2z8JmcrW-As", muscle: "Tríceps" },
+      ]},
+      { day: "Martes", name: "Espalda & Bíceps", exercises: [
+        { name: "Dominadas", sets: 4, reps: "8-10", weight: "Peso corporal", rest: "90s", videoId: "eGo4IYlbE5g", muscle: "Espalda" },
+        { name: "Remo con Barra", sets: 4, reps: "8-10", weight: "70kg", rest: "90s", videoId: "G8l_8chR5BE", muscle: "Dorsal" },
+        { name: "Curl Bíceps", sets: 3, reps: "12", weight: "22kg", rest: "60s", videoId: "ykJmrZ5v0Oo", muscle: "Bíceps" },
+      ]},
+      { day: "Miércoles", name: "Descanso activo", exercises: [] },
+      { day: "Jueves", name: "Piernas", exercises: [
+        { name: "Sentadilla", sets: 5, reps: "6-8", weight: "100kg", rest: "120s", videoId: "ultWZbUMPL8", muscle: "Cuádriceps" },
+        { name: "Prensa", sets: 4, reps: "10-12", weight: "160kg", rest: "90s", videoId: "IZxyjW7MPJQ", muscle: "Cuádriceps" },
+        { name: "Extensiones", sets: 3, reps: "15", weight: "40kg", rest: "60s", videoId: "YyvSfVjQeL0", muscle: "Cuádriceps" },
+      ]},
+      { day: "Viernes", name: "Hombros", exercises: [
+        { name: "Press Militar", sets: 4, reps: "8-10", weight: "50kg", rest: "90s", videoId: "2yjwXTZQDDI", muscle: "Deltoides" },
+        { name: "Elevaciones Laterales", sets: 4, reps: "12-15", weight: "10kg", rest: "60s", videoId: "3VcKaXpzqRo", muscle: "Deltoides lateral" },
+        { name: "Face Pull", sets: 3, reps: "15", weight: "25kg", rest: "60s", videoId: "rep-qVOkqgk", muscle: "Deltoides posterior" },
+      ]},
+      { day: "Sábado", name: "Full Body", exercises: [
+        { name: "Peso Muerto", sets: 4, reps: "5", weight: "110kg", rest: "120s", videoId: "op9kVnSso6Q", muscle: "Cadena posterior" },
+        { name: "Pull-ups", sets: 3, reps: "10", weight: "Peso corporal", rest: "75s", videoId: "eGo4IYlbE5g", muscle: "Espalda" },
+      ]},
+      { day: "Domingo", name: "Descanso", exercises: [] },
+    ]
+  }
+};
+
+const nutritionPlans = {
+  1: {
+    calories: 3200, protein: 180, carbs: 380, fat: 90,
+    meals: [
+      { time: "07:30", name: "Desayuno", foods: ["Avena (100g)", "Proteína whey (30g)", "Plátano (1ud)", "Arándanos (50g)"], kcal: 620 },
+      { time: "10:30", name: "Media Mañana", foods: ["Yogur griego (200g)", "Nueces (30g)", "Manzana (1ud)"], kcal: 380 },
+      { time: "13:30", name: "Almuerzo", foods: ["Pechuga pollo (200g)", "Arroz integral (150g)", "Brócoli (200g)", "Aceite oliva (15ml)"], kcal: 780 },
+      { time: "16:30", name: "Pre-entreno", foods: ["Pan integral (2 rebanadas)", "Pavo (80g)", "Aguacate (50g)"], kcal: 420 },
+      { time: "19:30", name: "Post-entreno", foods: ["Proteína whey (40g)", "Plátano (1ud)", "Leche desnatada (300ml)"], kcal: 480 },
+      { time: "21:00", name: "Cena", foods: ["Salmón (200g)", "Patata dulce (150g)", "Espinacas (150g)"], kcal: 520 },
+    ]
+  }
+};
+
+const progressData = {
+  1: [
+    { week: "Sem 1", weight: 78.0, fat: 18.5, muscle: 38.2 },
+    { week: "Sem 2", weight: 78.6, fat: 18.2, muscle: 38.6 },
+    { week: "Sem 3", weight: 79.1, fat: 17.9, muscle: 39.0 },
+    { week: "Sem 4", weight: 79.8, fat: 17.5, muscle: 39.5 },
+    { week: "Sem 5", weight: 80.2, fat: 17.2, muscle: 40.1 },
+    { week: "Sem 6", weight: 80.9, fat: 16.8, muscle: 40.8 },
+  ]
+};
+
+function App() {
+  const [activeSection, setActiveSection] = useState("dashboard");
+  const [selectedClient, setSelectedClient] = useState(clients[0]);
+  const [activeDay, setActiveDay] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [clientMenuOpen, setClientMenuOpen] = useState(false);
+  const [videoModal, setVideoModal] = useState(null);
+  const [customVideos, setCustomVideos] = useState({});
+  const [uploadModal, setUploadModal] = useState(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleFileDrop = useCallback((file, exerciseName) => {
+    if (!file || !file.type.startsWith("video/")) return;
+    const url = URL.createObjectURL(file);
+    setCustomVideos(prev => ({ ...prev, [exerciseName]: { url, fileName: file.name, size: (file.size/(1024*1024)).toFixed(1) } }));
+    setUploadModal(null);
+  }, []);
+
+  const handleFileInput = (e, exerciseName) => {
+    const file = e.target.files[0];
+    if (file) handleFileDrop(file, exerciseName);
+  };
+
+  const removeCustomVideo = (exerciseName) => {
+    setCustomVideos(prev => {
+      const next = { ...prev };
+      if (next[exerciseName]?.url) URL.revokeObjectURL(next[exerciseName].url);
+      delete next[exerciseName];
+      return next;
+    });
+  };
+
+  const plan = workoutPlans[1];
+  const nutrition = nutritionPlans[1];
+  const progress = progressData[1];
+  const latestProgress = progress[progress.length - 1];
+  const firstProgress = progress[0];
+  const weightDiff = (latestProgress.weight - firstProgress.weight).toFixed(1);
+  const fatDiff = (latestProgress.fat - firstProgress.fat).toFixed(1);
+  const muscleDiff = (latestProgress.muscle - firstProgress.muscle).toFixed(1);
+  const maxWeight = Math.max(...progress.map(p => p.weight));
+  const minWeight = Math.min(...progress.map(p => p.weight));
+
+  const navItems = [
+    { id: "dashboard", label: "Dashboard", icon: "◼" },
+    { id: "workout", label: "Rutinas", icon: "🏋" },
+    { id: "nutrition", label: "Nutrición", icon: "🥗" },
+    { id: "progress", label: "Progreso", icon: "📈" },
+  ];
+
+  const sectionTitle = { dashboard: "Panel General", workout: "Rutinas", nutrition: "Nutrición", progress: "Progreso" };
+
+  return (
+    <div style={{ fontFamily: "Georgia, serif", minHeight: "100vh", background: "#F7F6F3", color: "#1A1A2E" }}>
+
+      {/* VIDEO MODAL */}
+      {videoModal && (
+        <div onClick={() => setVideoModal(null)} style={{ position:"fixed", inset:0, zIndex:2000, background:"rgba(0,0,0,0.9)", display:"flex", alignItems:"center", justifyContent:"center", padding:"12px" }}>
+          <div onClick={e => e.stopPropagation()} style={{ background:"#1A1A2E", width:"100%", maxWidth:"600px", borderRadius:"2px" }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"14px 18px", borderBottom:"1px solid rgba(255,255,255,0.08)" }}>
+              <div>
+                <div style={{ color:"#fff", fontSize:"14px", fontWeight:"700" }}>{videoModal.name}</div>
+                <div style={{ display:"flex", gap:"8px", marginTop:"3px" }}>
+                  <span style={{ color:"#C9A84C", fontSize:"10px", letterSpacing:"1px" }}>{videoModal.muscle?.toUpperCase()}</span>
+                  <span style={{ background: videoModal.isCustom ? "rgba(76,175,136,0.2)" : "rgba(201,168,76,0.2)", color: videoModal.isCustom ? "#4CAF88" : "#C9A84C", padding:"1px 7px", fontSize:"9px", fontWeight:"700" }}>
+                    {videoModal.isCustom ? "PERSONAL" : "YOUTUBE"}
+                  </span>
+                </div>
+              </div>
+              <div onClick={() => setVideoModal(null)} style={{ width:"30px", height:"30px", background:"rgba(255,255,255,0.1)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", color:"#fff", fontSize:"16px", borderRadius:"2px" }}>✕</div>
+            </div>
+            {videoModal.isCustom ? (
+              <video src={videoModal.customUrl} controls autoPlay style={{ width:"100%", background:"#000", maxHeight:"340px" }} />
+            ) : (
+              <div style={{ position:"relative", paddingBottom:"56.25%", background:"#000" }}>
+                <iframe src={`https://www.youtube.com/embed/${videoModal.videoId}?autoplay=1&rel=0`} title={videoModal.name} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen style={{ position:"absolute", top:0, left:0, width:"100%", height:"100%", border:"none" }} />
+              </div>
+            )}
+            <div style={{ padding:"10px 18px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+              <span style={{ color:"rgba(255,255,255,0.3)", fontSize:"10px" }}>Toca fuera para cerrar</span>
+              {!videoModal.isCustom && <a href={`https://www.youtube.com/watch?v=${videoModal.videoId}`} target="_blank" rel="noreferrer" style={{ color:"#C9A84C", fontSize:"10px", fontWeight:"700", textDecoration:"none" }}>VER EN YOUTUBE ↗</a>}
+              {videoModal.isCustom && <span style={{ color:"#4CAF88", fontSize:"10px" }}>📁 {videoModal.fileName}</span>}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* UPLOAD MODAL */}
+      {uploadModal && (
+        <div onClick={() => setUploadModal(null)} style={{ position:"fixed", inset:0, zIndex:2000, background:"rgba(0,0,0,0.9)", display:"flex", alignItems:"center", justifyContent:"center", padding:"16px" }}>
+          <div onClick={e => e.stopPropagation()} style={{ background:"#1A1A2E", width:"100%", maxWidth:"440px" }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"16px 20px", borderBottom:"1px solid rgba(255,255,255,0.08)" }}>
+              <div>
+                <div style={{ color:"#fff", fontSize:"14px", fontWeight:"700" }}>Subir video personal</div>
+                <div style={{ color:"#C9A84C", fontSize:"11px", marginTop:"2px" }}>{uploadModal.name}</div>
+              </div>
+              <div onClick={() => setUploadModal(null)} style={{ width:"28px", height:"28px", background:"rgba(255,255,255,0.08)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", color:"#fff", fontSize:"14px" }}>✕</div>
+            </div>
+            {customVideos[uploadModal.name] && (
+              <div style={{ padding:"16px 20px", borderBottom:"1px solid rgba(255,255,255,0.08)" }}>
+                <div style={{ color:"rgba(255,255,255,0.4)", fontSize:"9px", letterSpacing:"1.5px", marginBottom:"8px" }}>VIDEO ACTUAL</div>
+                <video src={customVideos[uploadModal.name].url} controls style={{ width:"100%", maxHeight:"160px" }} />
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:"8px" }}>
+                  <span style={{ color:"#4CAF88", fontSize:"10px" }}>📁 {customVideos[uploadModal.name].fileName} · {customVideos[uploadModal.name].size} MB</span>
+                  <button onClick={() => removeCustomVideo(uploadModal.name)} style={{ background:"rgba(224,123,84,0.15)", color:"#E07B54", border:"1px solid rgba(224,123,84,0.3)", padding:"4px 10px", fontSize:"9px", fontWeight:"700", cursor:"pointer" }}>✕ ELIMINAR</button>
+                </div>
+              </div>
+            )}
+            <div style={{ padding:"20px" }}>
+              <div
+                onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={e => { e.preventDefault(); setDragOver(false); handleFileDrop(e.dataTransfer.files[0], uploadModal.name); }}
+                onClick={() => fileInputRef.current?.click()}
+                style={{ border:`2px dashed ${dragOver ? "#C9A84C" : "rgba(255,255,255,0.15)"}`, background: dragOver ? "rgba(201,168,76,0.05)" : "rgba(255,255,255,0.02)", padding:"32px 16px", textAlign:"center", cursor:"pointer" }}>
+                <div style={{ fontSize:"28px", marginBottom:"10px" }}>🎬</div>
+                <div style={{ color:"#fff", fontSize:"13px", fontWeight:"600", marginBottom:"5px" }}>
+                  {dragOver ? "Suelta el video aquí" : "Toca para seleccionar video"}
+                </div>
+                <div style={{ color:"rgba(255,255,255,0.35)", fontSize:"10px" }}>MP4, MOV, AVI, MKV</div>
+                <input ref={fileInputRef} type="file" accept="video/*" style={{ display:"none" }} onChange={e => handleFileInput(e, uploadModal.name)} />
+              </div>
+              <div style={{ marginTop:"12px", padding:"10px 14px", background:"rgba(201,168,76,0.06)", borderLeft:"3px solid #C9A84C" }}>
+                <div style={{ color:"rgba(255,255,255,0.55)", fontSize:"10px", lineHeight:"1.6" }}>
+                  💡 El video personal <strong style={{ color:"#C9A84C" }}>reemplaza</strong> al tutorial de YouTube para este ejercicio.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TOP NAV */}
+      <div style={{ background:"#1A1A2E", padding:"0 16px", display:"flex", alignItems:"center", justifyContent:"space-between", height:"52px", position:"sticky", top:0, zIndex:100, boxShadow:"0 2px 12px rgba(0,0,0,0.2)" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+          <div style={{ width:"30px", height:"30px", background:"#C9A84C", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"11px", fontWeight:"900", color:"#1A1A2E" }}>AP</div>
+          <div>
+            <div style={{ color:"#fff", fontSize:"12px", fontWeight:"600", letterSpacing:"1.5px" }}>APEX</div>
+            <div style={{ color:"#C9A84C", fontSize:"8px", letterSpacing:"2px" }}>TRAINING PRO</div>
+          </div>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+          <div style={{ position:"relative" }}>
+            <div onClick={() => setClientMenuOpen(!clientMenuOpen)} style={{ display:"flex", alignItems:"center", gap:"6px", cursor:"pointer", padding:"4px 8px", background:"rgba(255,255,255,0.06)", borderRadius:"2px" }}>
+              <div style={{ width:"24px", height:"24px", background:"#C9A84C", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"8px", fontWeight:"700", color:"#1A1A2E" }}>{selectedClient.avatar}</div>
+              <span style={{ color:"#fff", fontSize:"11px" }}>{selectedClient.name.split(" ")[0]}</span>
+              <span style={{ color:"rgba(255,255,255,0.4)", fontSize:"10px" }}>▾</span>
+            </div>
+            {clientMenuOpen && (
+              <div style={{ position:"absolute", right:0, top:"36px", background:"#1A1A2E", border:"1px solid rgba(255,255,255,0.1)", minWidth:"180px", zIndex:200, boxShadow:"0 8px 24px rgba(0,0,0,0.4)" }}>
+                {clients.map(c => (
+                  <div key={c.id} onClick={() => { setSelectedClient(c); setClientMenuOpen(false); }} style={{ display:"flex", alignItems:"center", gap:"10px", padding:"10px 14px", cursor:"pointer", background: selectedClient.id === c.id ? "rgba(201,168,76,0.1)" : "transparent", borderLeft: selectedClient.id === c.id ? "2px solid #C9A84C" : "2px solid transparent" }}>
+                    <div style={{ width:"26px", height:"26px", background: selectedClient.id === c.id ? "#C9A84C" : "rgba(255,255,255,0.1)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"8px", fontWeight:"700", color: selectedClient.id === c.id ? "#1A1A2E" : "rgba(255,255,255,0.6)" }}>{c.avatar}</div>
+                    <div>
+                      <div style={{ color:"#fff", fontSize:"11px", fontWeight:"500" }}>{c.name}</div>
+                      <div style={{ color:"rgba(255,255,255,0.4)", fontSize:"9px" }}>{c.goal}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div onClick={() => setMenuOpen(!menuOpen)} style={{ width:"32px", height:"32px", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:"5px", cursor:"pointer" }}>
+            {[0,1,2].map(i => <div key={i} style={{ width:"18px", height:"2px", background:"#fff" }} />)}
+          </div>
+        </div>
+      </div>
+
+      {/* SLIDE MENU */}
+      {menuOpen && (
+        <div onClick={() => setMenuOpen(false)} style={{ position:"fixed", inset:0, zIndex:150, background:"rgba(0,0,0,0.5)" }}>
+          <div onClick={e => e.stopPropagation()} style={{ position:"absolute", right:0, top:0, bottom:0, width:"220px", background:"#1A1A2E", padding:"20px 0" }}>
+            <div style={{ padding:"0 20px 16px", borderBottom:"1px solid rgba(255,255,255,0.08)", marginBottom:"8px" }}>
+              <div style={{ color:"rgba(255,255,255,0.4)", fontSize:"9px", letterSpacing:"2px" }}>MENÚ</div>
+            </div>
+            {navItems.map(item => (
+              <div key={item.id} onClick={() => { setActiveSection(item.id); setMenuOpen(false); }} style={{ display:"flex", alignItems:"center", gap:"14px", padding:"13px 20px", cursor:"pointer", background: activeSection === item.id ? "rgba(201,168,76,0.12)" : "transparent", borderLeft: activeSection === item.id ? "3px solid #C9A84C" : "3px solid transparent" }}>
+                <span style={{ fontSize:"16px" }}>{item.icon}</span>
+                <span style={{ color: activeSection === item.id ? "#C9A84C" : "rgba(255,255,255,0.6)", fontSize:"13px", fontWeight: activeSection === item.id ? "600" : "400" }}>{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* SECTION HEADER */}
+      <div style={{ background:"#fff", padding:"14px 16px", borderBottom:"1px solid #E8E6E0" }}>
+        <div style={{ fontSize:"16px", fontWeight:"700", color:"#1A1A2E" }}>{sectionTitle[activeSection]}</div>
+        <div style={{ fontSize:"11px", color:"#9B9B9B", marginTop:"2px" }}>
+          Cliente: <span style={{ color:"#C9A84C", fontWeight:"600" }}>{selectedClient.name}</span> · {selectedClient.goal}
+        </div>
+      </div>
+
+      {/* BOTTOM TAB BAR */}
+      <div style={{ position:"fixed", bottom:0, left:0, right:0, zIndex:100, background:"#1A1A2E", display:"flex", borderTop:"1px solid rgba(255,255,255,0.08)", height:"56px" }}>
+        {navItems.map(item => (
+          <div key={item.id} onClick={() => setActiveSection(item.id)} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:"3px", cursor:"pointer", borderTop: activeSection === item.id ? "2px solid #C9A84C" : "2px solid transparent" }}>
+            <span style={{ fontSize:"18px" }}>{item.icon}</span>
+            <span style={{ color: activeSection === item.id ? "#C9A84C" : "rgba(255,255,255,0.4)", fontSize:"9px", fontWeight: activeSection === item.id ? "700" : "400", letterSpacing:"0.5px" }}>{item.label.toUpperCase()}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* MAIN CONTENT */}
+      <div style={{ padding:"16px", paddingBottom:"76px" }}>
+
+        {/* DASHBOARD */}
+        {activeSection === "dashboard" && (
+          <div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"10px", marginBottom:"16px" }}>
+              {[
+                { label: "Peso Actual", value: `${latestProgress.weight} kg`, sub: `Obj: ${selectedClient.targetWeight} kg`, color: "#C9A84C" },
+                { label: "% Grasa", value: `${latestProgress.fat}%`, sub: `▼ ${Math.abs(fatDiff)}% desde inicio`, color: "#4CAF88" },
+                { label: "Masa Muscular", value: `${latestProgress.muscle} kg`, sub: `▲ +${muscleDiff} kg`, color: "#5B8ED6" },
+                { label: "Semanas", value: progress.length, sub: "Plan activo", color: "#E07B54" },
+              ].map((stat, i) => (
+                <div key={i} style={{ background:"#fff", padding:"14px", borderTop:`3px solid ${stat.color}`, boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+                  <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px", marginBottom:"6px" }}>{stat.label.toUpperCase()}</div>
+                  <div style={{ fontSize:"22px", fontWeight:"700", color:"#1A1A2E" }}>{stat.value}</div>
+                  <div style={{ fontSize:"10px", color:stat.color, marginTop:"4px" }}>{stat.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background:"#fff", padding:"16px", marginBottom:"12px", boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+              <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px", marginBottom:"14px" }}>PRÓXIMOS ENTRENAMIENTOS</div>
+              {plan.week.slice(0,4).map((day, i) => (
+                <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"10px 0", borderBottom: i<3 ? "1px solid #F0EEE8" : "none" }}>
+                  <div>
+                    <div style={{ fontSize:"13px", fontWeight:"600" }}>{day.day}</div>
+                    <div style={{ fontSize:"11px", color:"#9B9B9B" }}>{day.name}</div>
+                  </div>
+                  <div style={{ padding:"4px 10px", background: day.exercises.length > 0 ? "rgba(201,168,76,0.1)" : "#F7F6F3", color: day.exercises.length > 0 ? "#C9A84C" : "#9B9B9B", fontSize:"10px", fontWeight:"600" }}>
+                    {day.exercises.length > 0 ? `${day.exercises.length} ejerc.` : "Descanso"}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background:"#fff", padding:"16px", boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+              <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px", marginBottom:"6px" }}>MACROS HOY</div>
+              <div style={{ fontSize:"28px", fontWeight:"700", color:"#1A1A2E" }}>{nutrition.calories} <span style={{ fontSize:"12px", color:"#9B9B9B" }}>kcal</span></div>
+              <div style={{ marginTop:"14px", display:"flex", flexDirection:"column", gap:"10px" }}>
+                {[
+                  { label:"Proteínas", val:nutrition.protein, max:220, unit:"g", color:"#5B8ED6" },
+                  { label:"Carbohidratos", val:nutrition.carbs, max:450, unit:"g", color:"#C9A84C" },
+                  { label:"Grasas", val:nutrition.fat, max:120, unit:"g", color:"#E07B54" },
+                ].map((m, i) => (
+                  <div key={i}>
+                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:"4px" }}>
+                      <span style={{ fontSize:"11px", color:"#555" }}>{m.label}</span>
+                      <span style={{ fontSize:"11px", fontWeight:"700" }}>{m.val}{m.unit}</span>
+                    </div>
+                    <div style={{ height:"4px", background:"#F0EEE8" }}>
+                      <div style={{ height:"100%", width:`${(m.val/m.max)*100}%`, background:m.color }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* WORKOUT */}
+        {activeSection === "workout" && (
+          <div>
+            <div style={{ display:"flex", overflowX:"auto", gap:"6px", marginBottom:"16px", paddingBottom:"4px" }}>
+              {plan.week.map((day, i) => (
+                <div key={i} onClick={() => setActiveDay(i)} style={{ padding:"8px 14px", cursor:"pointer", whiteSpace:"nowrap", background: activeDay===i ? "#1A1A2E" : "#fff", color: activeDay===i ? "#C9A84C" : "#555", border: activeDay===i ? "none" : "1px solid #E8E6E0", fontSize:"10px", fontWeight:"600", letterSpacing:"0.5px", flexShrink:0 }}>
+                  {day.day.slice(0,3).toUpperCase()}
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background:"#fff", padding:"16px", boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+              <div style={{ marginBottom:"16px" }}>
+                <div style={{ fontSize:"18px", fontWeight:"700" }}>{plan.week[activeDay].name}</div>
+                <div style={{ fontSize:"11px", color:"#9B9B9B", marginTop:"2px" }}>{plan.week[activeDay].day}</div>
+              </div>
+
+              {plan.week[activeDay].exercises.length === 0 ? (
+                <div style={{ textAlign:"center", padding:"40px 16px", color:"#C0BDB5" }}>
+                  <div style={{ fontSize:"36px", marginBottom:"10px" }}>🛌</div>
+                  <div style={{ fontSize:"15px", fontWeight:"600" }}>Día de Descanso</div>
+                  <div style={{ fontSize:"11px", marginTop:"4px" }}>La recuperación es parte del proceso</div>
+                </div>
+              ) : (
+                <div style={{ display:"flex", flexDirection:"column", gap:"10px" }}>
+                  {plan.week[activeDay].exercises.map((ex, i) => {
+                    const hasCustom = !!customVideos[ex.name];
+                    return (
+                      <div key={i} style={{ border:"1px solid #F0EEE8", padding:"14px", background: hasCustom ? "rgba(76,175,136,0.02)" : "#FAFAF8" }}>
+                        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:"10px" }}>
+                          <div>
+                            <div style={{ display:"flex", alignItems:"center", gap:"6px" }}>
+                              <span style={{ fontSize:"13px", fontWeight:"700", color:"#1A1A2E" }}>{ex.name}</span>
+                              {hasCustom && <span style={{ background:"rgba(76,175,136,0.12)", color:"#4CAF88", padding:"1px 6px", fontSize:"8px", fontWeight:"700" }}>PERSONAL</span>}
+                            </div>
+                            <div style={{ fontSize:"10px", color:"#9B9B9B", marginTop:"2px" }}>{ex.muscle}</div>
+                          </div>
+                          <div style={{ display:"flex", gap:"6px" }}>
+                            <button onClick={() => {
+                              if (hasCustom) setVideoModal({ name:ex.name, muscle:ex.muscle, isCustom:true, customUrl:customVideos[ex.name].url, fileName:customVideos[ex.name].fileName });
+                              else setVideoModal({ name:ex.name, videoId:ex.videoId, muscle:ex.muscle, isCustom:false });
+                            }} style={{ background: hasCustom ? "#4CAF88" : "#C9A84C", color:"#1A1A2E", border:"none", padding:"6px 12px", cursor:"pointer", fontSize:"11px", fontWeight:"700" }}>▶ VER</button>
+                            <button onClick={() => setUploadModal(ex)} title="Subir video personal" style={{ background: hasCustom ? "rgba(76,175,136,0.1)" : "#F0EEE8", color: hasCustom ? "#4CAF88" : "#777", border:`1px solid ${hasCustom ? "rgba(76,175,136,0.3)" : "#E0DDD6"}`, padding:"6px 10px", cursor:"pointer", fontSize:"13px" }}>
+                              {hasCustom ? "✎" : "↑"}
+                            </button>
+                          </div>
+                        </div>
+                        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"8px" }}>
+                          {[
+                            { label:"Series", val: <span style={{ background:"#1A1A2E", color:"#C9A84C", padding:"2px 8px", fontSize:"12px", fontWeight:"700" }}>{ex.sets}</span> },
+                            { label:"Reps", val: ex.reps },
+                            { label:"Descanso", val: ex.rest },
+                          ].map((d,j) => (
+                            <div key={j} style={{ background:"#F7F6F3", padding:"8px", textAlign:"center" }}>
+                              <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1px", marginBottom:"4px" }}>{d.label.toUpperCase()}</div>
+                              <div style={{ fontSize:"12px", fontWeight:"600" }}>{d.val}</div>
+                            </div>
+                          ))}
+                        </div>
+                        <div style={{ marginTop:"8px", background:"#F7F6F3", padding:"6px 10px", fontSize:"11px", color:"#666" }}>
+                          ⚖️ Carga: <strong>{ex.weight}</strong>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* NUTRITION */}
+        {activeSection === "nutrition" && (
+          <div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"10px", marginBottom:"14px" }}>
+              {[
+                { label:"Calorías", value:nutrition.calories, unit:"kcal", color:"#C9A84C" },
+                { label:"Proteínas", value:`${nutrition.protein}g`, unit:"diario", color:"#5B8ED6" },
+                { label:"Carbos", value:`${nutrition.carbs}g`, unit:"diario", color:"#4CAF88" },
+                { label:"Grasas", value:`${nutrition.fat}g`, unit:"diario", color:"#E07B54" },
+              ].map((m,i) => (
+                <div key={i} style={{ background:"#fff", padding:"12px 14px", borderLeft:`4px solid ${m.color}`, boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+                  <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px" }}>{m.label.toUpperCase()}</div>
+                  <div style={{ fontSize:"20px", fontWeight:"700", color:"#1A1A2E", margin:"4px 0" }}>{m.value}</div>
+                  <div style={{ fontSize:"9px", color:m.color }}>{m.unit}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:"flex", flexDirection:"column", gap:"8px" }}>
+              {nutrition.meals.map((meal, i) => (
+                <div key={i} style={{ background:"#fff", padding:"14px 16px", display:"flex", gap:"14px", boxShadow:"0 1px 6px rgba(0,0,0,0.04)" }}>
+                  <div style={{ textAlign:"center", minWidth:"46px" }}>
+                    <div style={{ fontSize:"11px", fontWeight:"700", color:"#C9A84C" }}>{meal.time}</div>
+                    <div style={{ fontSize:"8px", color:"#9B9B9B", marginTop:"1px" }}>HORA</div>
+                  </div>
+                  <div style={{ width:"1px", background:"#E8E6E0", alignSelf:"stretch" }} />
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:"13px", fontWeight:"700", color:"#1A1A2E", marginBottom:"6px" }}>{meal.name}</div>
+                    <div style={{ display:"flex", flexWrap:"wrap", gap:"4px" }}>
+                      {meal.foods.map((f,j) => (
+                        <span key={j} style={{ background:"#F7F6F3", color:"#555", padding:"3px 8px", fontSize:"10px" }}>{f}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ textAlign:"right", minWidth:"50px" }}>
+                    <div style={{ fontSize:"16px", fontWeight:"700", color:"#1A1A2E" }}>{meal.kcal}</div>
+                    <div style={{ fontSize:"8px", color:"#9B9B9B" }}>KCAL</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* PROGRESS */}
+        {activeSection === "progress" && (
+          <div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:"8px", marginBottom:"14px" }}>
+              {[
+                { label:"Peso", value:`+${weightDiff}kg`, color:"#C9A84C" },
+                { label:"Grasa", value:`${fatDiff}%`, color:"#4CAF88" },
+                { label:"Músculo", value:`+${muscleDiff}kg`, color:"#5B8ED6" },
+              ].map((s,i) => (
+                <div key={i} style={{ background:"#fff", padding:"12px", textAlign:"center", borderBottom:`3px solid ${s.color}`, boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+                  <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1px", marginBottom:"6px" }}>{s.label.toUpperCase()}</div>
+                  <div style={{ fontSize:"20px", fontWeight:"700", color:s.color }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background:"#fff", padding:"16px", boxShadow:"0 2px 8px rgba(0,0,0,0.05)", marginBottom:"12px" }}>
+              <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px", marginBottom:"16px" }}>EVOLUCIÓN PESO (kg)</div>
+              <div style={{ display:"flex", alignItems:"flex-end", gap:"8px", height:"120px" }}>
+                {progress.map((p,i) => {
+                  const h = ((p.weight - minWeight + 0.5) / (maxWeight - minWeight + 1)) * 90 + 16;
+                  return (
+                    <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:"5px" }}>
+                      <div style={{ fontSize:"9px", fontWeight:"700", color:"#1A1A2E" }}>{p.weight}</div>
+                      <div style={{ width:"100%", height:`${h}px`, background: i===progress.length-1 ? "#C9A84C" : "#1A1A2E" }} />
+                      <div style={{ fontSize:"8px", color:"#9B9B9B" }}>{p.week}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ background:"#fff", padding:"16px", boxShadow:"0 2px 8px rgba(0,0,0,0.05)" }}>
+              <div style={{ fontSize:"9px", color:"#9B9B9B", letterSpacing:"1.5px", marginBottom:"12px" }}>HISTORIAL</div>
+              {progress.map((p,i) => (
+                <div key={i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"10px 0", borderBottom: i<progress.length-1 ? "1px solid #F0EEE8" : "none" }}>
+                  <div style={{ fontSize:"12px", fontWeight:"600" }}>{p.week}</div>
+                  <div style={{ display:"flex", gap:"14px", alignItems:"center" }}>
+                    <div style={{ textAlign:"center" }}>
+                      <div style={{ fontSize:"12px", fontWeight:"700" }}>{p.weight}</div>
+                      <div style={{ fontSize:"8px", color:"#9B9B9B" }}>kg</div>
+                    </div>
+                    <div style={{ textAlign:"center" }}>
+                      <div style={{ fontSize:"12px", color:"#4CAF88", fontWeight:"700" }}>{p.fat}%</div>
+                      <div style={{ fontSize:"8px", color:"#9B9B9B" }}>grasa</div>
+                    </div>
+                    <div style={{ textAlign:"center" }}>
+                      <div style={{ fontSize:"12px", color:"#5B8ED6", fontWeight:"700" }}>{p.muscle}</div>
+                      <div style={{ fontSize:"8px", color:"#9B9B9B" }}>músculo</div>
+                    </div>
+                    {i > 0 && (
+                      <span style={{ color: p.weight > progress[i-1].weight ? "#C9A84C" : "#4CAF88", fontSize:"11px", fontWeight:"700" }}>
+                        {p.weight > progress[i-1].weight ? "▲" : "▼"}{Math.abs(p.weight - progress[i-1].weight).toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
